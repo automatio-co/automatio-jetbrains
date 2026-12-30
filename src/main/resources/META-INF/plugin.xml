@@ -1,0 +1,43 @@
+<idea-plugin>
+    <id>ai.automatio.jetbrains</id>
+    <name>Automatio AI Agent</name>
+    <vendor email="support@automatio.ai" url="https://automatio.ai">Automatio</vendor>
+    <description><![CDATA[
+        <p>Give an AI agent a task without leaving the IDE. It works on its own at <a href="https://automatio.ai">automatio.ai</a>, and the result opens in an editor tab.</p>
+        <ul>
+            <li><b>Run a task.</b> Describe it in plain words in the Automatio tool window. The agent does not see your files.</li>
+            <li><b>Run a task with the selection.</b> The selected text goes along as context.</li>
+            <li><b>Read a web page.</b> The main text of a public page opens as Markdown.</li>
+            <li><b>Search the web.</b> The results open as Markdown, with links.</li>
+        </ul>
+        <p>The tool window lists the tasks you started and how they are doing. A task goes on when you close the IDE.</p>
+        <p>You need an Automatio account. It is free and starts with 1,000 credits, with no card. Tasks, searches and page reading use credits; paid plans start at $18 a month.</p>
+        <p>The plugin sends data only when you start something, and to ask how a task you started is doing. It has no telemetry. <a href="https://automatio.ai/privacy">Privacy policy</a></p>
+    ]]></description>
+    <change-notes><![CDATA[<p>1.0.0: first version.</p>]]></change-notes>
+
+    <depends>com.intellij.modules.platform</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <toolWindow id="Automatio" anchor="right" icon="/icons/automatio.svg" factoryClass="ai.automatio.jetbrains.TaskWindow"/>
+        <notificationGroup id="Automatio" displayType="BALLOON"/>
+    </extensions>
+
+    <applicationListeners>
+        <listener topic="ai.automatio.jetbrains.TaskService$Listener" class="ai.automatio.jetbrains.EndedMessages"/>
+    </applicationListeners>
+
+    <actions>
+        <group id="Automatio.Menu" text="Automatio" popup="true" icon="/icons/automatio.svg">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+            <action id="Automatio.RunTask" class="ai.automatio.jetbrains.Actions$RunTask" text="Run Automatio Task" description="Opens the Automatio tool window"/>
+            <action id="Automatio.RunTaskWithSelection" class="ai.automatio.jetbrains.Actions$RunTaskWithSelection" text="Run Automatio Task with Selection…" description="Starts a task with the selected text as context">
+                <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            </action>
+            <action id="Automatio.ReadPage" class="ai.automatio.jetbrains.Actions$ReadPage" text="Read Web Page with Automatio…" description="Opens the main text of a public page as Markdown"/>
+            <action id="Automatio.Search" class="ai.automatio.jetbrains.Actions$Search" text="Search the Web with Automatio…" description="Opens the results as Markdown"/>
+            <separator/>
+            <action id="Automatio.SetKey" class="ai.automatio.jetbrains.Actions$SetKey" text="Set Automatio API Key…" description="Keeps your key in the password storage of the IDE"/>
+        </group>
+    </actions>
+</idea-plugin>

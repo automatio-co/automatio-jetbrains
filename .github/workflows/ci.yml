@@ -1,0 +1,48 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew check buildPlugin
+      - uses: actions/upload-artifact@v4
+        with: { name: plugin, path: build/distributions/*.zip }
+      - name: JetBrains Plugin Verifier
+        run: ./gradlew verifyPlugin
+  real-ide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb openbox xdotool imagemagick libxtst6 libxi6 libxrender1 libsecret-1-0 gnome-keyring dbus-x11
+      - run: ./gradlew prepareSandbox
+      - name: Open the plugin in the real IDE
+        env: { DISPLAY: ':99' }
+        run: |
+          Xvfb :99 -screen 0 1400x860x24 & sleep 2
+          eval "$(dbus-launch --sh-syntax)"  # a password store, as on a Linux desktop
+          echo -n test | gnome-keyring-daemon --unlock --components=secrets > /dev/null
+          openbox & python3 e2e/stand_in.py & 
+          mkdir -p "$RUNNER_TEMP/desk-notes" && echo '# Desk notes' > "$RUNNER_TEMP/desk-notes/notes.md"
+          timeout 1200 ./gradlew runIde --args="$RUNNER_TEMP/desk-notes" > ide.log 2>&1 &
+          e2e/drive.sh
+          log=$(find .intellijPlatform/sandbox -name idea.log | head -1)
+          grep -A 25 SEVERE "$log" | head -120 || true
+          if grep -A 25 SEVERE "$log" | grep -q 'ai\.automatio'; then echo 'The plugin threw an error'; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pictures, path: pictures/*.png }
